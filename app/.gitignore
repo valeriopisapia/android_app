@@ -1,0 +1,4 @@
+/build
+
+# AAR da Get SDK (es. security-algorithm-*.aar): non committare; ogni dev copia da Tuya → app/libs/
+/libs/*.aar

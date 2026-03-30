@@ -1,0 +1,28 @@
+# Copia questo file come local.properties e inserisci le tue chiavi.
+# local.properties è in .gitignore e non viene committato.
+#
+# Le chiavi si ottengono dalla Tuya IoT Platform:
+# https://developer.tuya.com/en/docs/archived-documents/preparation?id=Ka7mqlxh7vgi9
+# App > Development > Create / la tua app > Obtain Key
+
+# Percorso SDK Android (generato da Android Studio)
+sdk.dir=/path/to/your/Android/sdk
+
+# Chiavi Tuya Smart Life App SDK (obbligatorie per compilare e usare l'app)
+appKey=LA_TUA_APP_KEY
+appSecret=LA_TUA_APP_SECRET
+
+# --- Opzionale: firma debug/release = certificato registrato su Tuya (SHA256) ---
+# Senza queste righe, debug usa il keystore di default (~/.android/debug.keystore), diverso dalla console.
+# Con queste righe, Run/Debug in Android Studio firma come il keystore che hai caricato in IoT Platform.
+# Percorso relativo alla cartella android-app/ (root del progetto Gradle), oppure path assoluto.
+#
+# Esempio SHA256 registrato in console (verifica con keytool -list -v sul tuo .jks/.keystore):
+#   74:B3:2A:1A:26:1B:3C:D1:1D:8A:C2:58:85:B6:69:6E:6B:79:5B:71:25:54:7E:71:C5:80:81:BF:B9:8E:32:C1
+#
+# File sotto android-app/keystores/ (vedi .gitignore — non committare il .jks)
+# tuyaSigning.storeFile=keystores/smartroute-upload.jks
+# tuyaSigning.storePassword=
+# tuyaSigning.keyAlias=smartroute
+# tuyaSigning.keyPassword=
+# storePassword e keyPassword sono spesso uguali (default di keytool se non le distingui).

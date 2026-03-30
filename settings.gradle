@@ -1,0 +1,12 @@
+// TEMP (locale): :roulette + :opencv + third_party OpenCV non inclusi nel build. Ripristinare le 4 righe sotto.
+// include ':roulette'
+include ':ipc'
+include ':base_res'
+include ':device_management'
+include ':device_config'
+include ':app'
+include ':home'
+// include ':opencv'
+// project(':opencv').projectDir = new File(rootDir, 'opencv')
+// Scope roulette: sweeper e ble_lock rimossi (solo camera/live per PROCESSO_OPERATIVO_TUYA_VIDEO)
+rootProject.name = "ThingSDKSample"

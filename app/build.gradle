@@ -1,0 +1,129 @@
+plugins {
+    id 'com.android.application'
+
+}
+apply from : "thingMapping.gradle"
+
+// Stesso file delle chiavi Tuya: opzionale firma allineata alla console (SHA256 registrati).
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def tuyaStoreRaw = localProps.getProperty("tuyaSigning.storeFile")
+def tuyaSigningStorePath = tuyaStoreRaw != null ? tuyaStoreRaw.trim() : ""
+def tuyaProp = { String k ->
+    def v = localProps.getProperty(k)
+    return v != null && !v.trim().isEmpty() ? v.trim() : null
+}
+def hasTuyaSigning = (
+        !tuyaSigningStorePath.isEmpty()
+        && tuyaProp("tuyaSigning.storePassword") != null
+        && tuyaProp("tuyaSigning.keyAlias") != null
+        && tuyaProp("tuyaSigning.keyPassword") != null
+)
+
+android {
+    signingConfigs {
+        tuya {
+            if (hasTuyaSigning) {
+                storeFile rootProject.file(tuyaSigningStorePath)
+                storePassword localProps.getProperty("tuyaSigning.storePassword")
+                keyAlias localProps.getProperty("tuyaSigning.keyAlias")
+                keyPassword localProps.getProperty("tuyaSigning.keyPassword")
+            }
+        }
+    }
+    compileSdkVersion 33
+    // AGP 4.2 richiede build-tools ≤30 (dx); compileSdk 33 è comunque supportato.
+    buildToolsVersion "30.0.3"
+
+    defaultConfig {
+        // Deve coincidere con il package Android registrato sulla Tuya IoT Platform (es. com.smartroute)
+        applicationId "com.smartroute"
+        minSdkVersion 24
+        // 29+ su dispositivi recenti: Play Protect blocca o ostacola APK con target troppo basso (es. Moto e14 / Android 14).
+        targetSdkVersion 33
+        versionCode 1
+        versionName "1.0"
+
+        manifestPlaceholders = [
+                TUYA_SMART_APPKEY: "${localProps.getProperty("appKey")}",
+                TUYA_SMART_SECRET: "${localProps.getProperty("appSecret")}",
+        ]
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters "armeabi-v7a", "arm64-v8a"
+        }
+    }
+    packagingOptions {
+        jniLibs {
+            pickFirsts += ['lib/*/libc++_shared.so', 'lib/*/libyuv.so', 'lib/*/libopenh264.so', 'lib/*/liblog.so']
+            // NON usare useLegacyPackaging=true qui: comprimendo le .so il JNI di Thing/Tuya
+            // (es. SecureNativeApi in libthing_security.so) può fallire con UnsatisfiedLinkError.
+            // Per 16 KB Play: aggiornare SDK Tuya + AGP 8.5.1+ (vedi README).
+        }
+    }
+
+
+    buildTypes {
+        debug {
+            // Con tuyaSigning.* in local.properties, debug usa lo stesso cert della console Tuya (SHA256).
+            if (hasTuyaSigning) {
+                signingConfig signingConfigs.tuya
+            }
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasTuyaSigning) {
+                signingConfig signingConfigs.tuya
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+
+}
+
+configurations.all {
+    exclude group: "com.thingclips.smart" ,module: 'thingsmart-modularCampAnno'
+}
+
+
+dependencies {
+
+    // Obbligatorio per Step 3 doc Tuya: security-algorithm.aar in app/libs/ (vedi app/libs/README.md)
+    implementation fileTree(dir: 'libs', include: ['*.aar'])
+
+    implementation 'androidx.core:core-ktx:1.3.2'
+    implementation 'androidx.appcompat:appcompat:1.2.0'
+    implementation 'com.google.android.material:material:1.3.0-alpha04'
+    implementation 'androidx.constraintlayout:constraintlayout:2.0.4'
+    implementation 'androidx.navigation:navigation-fragment-ktx:2.2.2'
+    implementation 'androidx.navigation:navigation-ui-ktx:2.2.2'
+    testImplementation 'junit:junit:4.+'
+    // 1.1.1 / espresso 3.2.0: manifest senza android:exported → fallisce processDebugAndroidTestManifest con targetSdk 31+
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
+
+    implementation 'com.alibaba:fastjson:1.1.67.android'
+    implementation 'com.squareup.okhttp3:okhttp-urlconnection:3.14.9'
+
+
+    implementation project(':base_res')
+    implementation project(":home")
+    implementation project(":device_config")
+    implementation project(":device_management")
+    // TEMP (locale): ripristinare quando riattivi :roulette
+    // implementation project(':roulette')
+    implementation project(":ipc")
+    // Scope roulette: solo camera/live (sweeper, ble_lock rimossi)
+
+    implementation 'com.journeyapps:zxing-android-embedded:4.2.0'
+
+}
